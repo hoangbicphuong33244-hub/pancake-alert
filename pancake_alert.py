@@ -15,7 +15,8 @@ API  = "https://pages.fm/api/v1"
 PAPI = "https://pages.fm/api/public_api/v1"
 VN   = dt.timezone(dt.timedelta(hours=7))
 
-KEYWORDS = r"(khi[eế]u n[aạ]i|ph[aà]n n[aà]n|g[oó]p [yý]|th[aấ]t v[oọ]ng|t[eệ]|d[ơở]|k[eé]m|ch[aậ]m|l[aâ]u qu[aá]|ngu[oộ]i|s[oố]ng|t[oó]c|con gi[aá]n|ru[oồ]i|đau b[uụ]ng|ng[oộ] đ[oộ]c|th[aá]i đ[oộ]|h[oỗ]n|b[aự]c m[iì]nh|kh[oô]ng h[aà]i l[oò]ng|t[eệ] qu[aá]|thi[eế]u m[oó]n|sai m[oó]n|t[ií]nh sai|ho[aà]n ti[eề]n|refund|review 1 sao|1 sao)"
+KEYWORDS = (r"(?<!\w)(khiếu nại|phàn nàn|góp ý|phản ánh|phản hồi|chê|không ngon|chưa ngon|ko ngon|k ngon|hok ngon|không được ngon|dở ẹc|phục vụ chậm|phục vụ kém|phục vụ tệ|lên món chậm|ra món chậm|chậm|không tốt|chưa tốt|không ổn|không chuyên nghiệp|thất vọng|thất vọng|tệ|dở|dở tệ|quá tệ|kém|chậm quá|lâu quá|chờ lâu|đợi lâu|nguội|còn sống|bị sống|có tóc|sợi tóc|con gián|con ruồi|côn trùng|dị vật|đau bụng|ngộ độc|tiêu chảy|thái độ|hỗn|láo|bực mình|bực|không hài lòng|chán|thiếu món|sai món|lên nhầm|tính sai|tính nhầm|tính tiền sai|hoàn tiền|trả lại tiền|lừa đảo|vô trách nhiệm|mất vệ sinh|bẩn|hôi|ôi thiu|thiu|1 sao|một sao|tồi|kinh khủng|không bao giờ quay lại|không quay lại)(?!\w)")
+SKIP = r"^(get started|bắt đầu)$|bạn đã gửi thông tin|đã chia sẻ thông tin|^#\w+$"
 
 def load_state():
     try: return json.load(open(STATE_FILE))
@@ -71,7 +72,7 @@ def customer_msgs(pid, ptoken, cid, since):
             ts = since
         if ts >= since:
             txt = re.sub("<[^>]+>", " ", m.get("original_message") or m.get("message") or "").strip()
-            if txt: out.append(txt)
+            if txt and not re.search(SKIP, txt, re.I): out.append(txt)
     return out
 
 def classify(text):
