@@ -34,6 +34,7 @@ def get_pages():
 def page_token(pid):
     r = requests.post(f"{API}/pages/{pid}/generate_page_access_token",
                       params={"page_id": pid, "access_token": PANCAKE_TOKEN}, timeout=30).json()
+    if not r.get("page_access_token"): print("  loi token:", str(r)[:200])
     return r.get("page_access_token")
 
 def conversations(pid, ptoken, since, until):
@@ -88,11 +89,14 @@ def main():
     state = load_state()
     until = int(time.time()); since = until - LOOKBACK_MIN * 60
     total = 0
-    for p in get_pages():
+    pages = get_pages(); print("So page:", len(pages))
+    for p in pages:
         pid, pname = str(p["id"]), p.get("name", "")
         pt = page_token(pid)
         if not pt: print("Khong lay duoc page token:", pname); continue
-        for c in conversations(pid, pt, since, until):
+        convs = conversations(pid, pt, since, until)
+        print(f"[{pname}] {pid}: {len(convs)} hoi thoai moi")
+        for c in convs:
             cid = c["id"]
             texts = customer_msgs(pid, pt, cid, since)
             if not texts: continue
