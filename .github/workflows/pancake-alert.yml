@@ -1,6 +1,7 @@
 name: Pancake complaint alert
 on:
-  schedule: [{cron: "*/15 * * * *"}]
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 jobs:
   run:
@@ -8,10 +9,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
       - run: pip install requests
       - uses: actions/cache@v4
-        with: {path: state.json, key: state-${{ github.run_id }}, restore-keys: state-}
+        with:
+          path: state.json
+          key: state-${{ github.run_id }}
+          restore-keys: state-
       - run: python pancake_alert.py
         env:
           PANCAKE_USER_TOKEN: ${{ secrets.PANCAKE_USER_TOKEN }}
