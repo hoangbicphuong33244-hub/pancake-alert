@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Quet hoi thoai Pancake cua cac nhan hieu, phat hien khieu nai/gop y, bao ve Telegram.
+Chay moi 15 phut (cron / GitHub Actions)."""
+import json, os, re, time, datetime as dt
+import requests
+
+PANCAKE_TOKEN = os.environ["PANCAKE_USER_TOKEN"]          # token quan tri (user access token)
+TG_TOKEN      = os.environ["TELEGRAM_BOT_TOKEN"]
+TG_CHAT       = os.environ["TELEGRAM_CHAT_ID"]
+ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY")        # tuy chon: phan loai + tom tat bang AI
+PAGE_IDS      = [p.strip() for p in os.environ.get("PAGE_IDS", "").split(",") if p.strip()]  # rong = tat ca page
+LOOKBACK_MIN  = int(os.environ.get("LOOKBACK_MIN", "16"))  # 15 phut + 1 phut chong hut
+STATE_FILE    = os.environ.get("STATE_FILE", "state.json")
+API  = "https://pages.fm/api/v1"
+PAPI = "https://pages.fm/api/public_api/v1"
+VN   = dt.timezone(dt.timedelta(hours=7))
+
+KEYWORDS = r"(khi[eế]u n[aạ]i|ph[aà]n n[aà]n|g[oó]p [yý]|th[aấ]t v[oọ]ng|t[eệ]|d[ơở]|k[eé]m|ch[aậ]m|l[aâ]u qu[aá]|ngu[oộ]i|s[oố]ng|t[oó]c|con gi[aá]n|ru[oồ]i|đau b[uụ]ng|ng[oộ] đ[oộ]c|th[aá]i đ[oộ]|h[oỗ]n|b[aự]c m[iì]nh|kh[oô]ng h[aà]i l[oò]ng|t[eệ] qu[aá]|thi[eế]u m[oó]n|sai m[oó]n|t[ií]nh sai|ho[aà]n ti[eề]n|refund|review 1 sao|1 sao)"
+
+def load_state():
+    try: return json.load(open(STATE_FILE))
+    except Exception: return {"sent": {}}
+
+def save_state(s):
+    cutoff = time.time() - 3 * 86400
+    s["sent"] = {k: v for k, v in s["sent"].items() if v > cutoff}
+    json.dump(s, open(STATE_FILE, "w"))
+
+def get_pages():
+    r = requests.get(f"{API}/pages", params={"access_token": PANCAKE_TOKEN}, timeout=30).json()
+    pages = r.get("categorized", {}).get("activated", []) or r.get("pages", [])
+    return [p for p in pages if not PAGE_IDS or str(p["id"]) in PAGE_IDS]
+
+def page_token(pid):
+    r = requests.post(f"{API}/pages/{pid}/generate_page_access_token",
+                      params={"page_id": pid, "access_token": PANCAKE_TOKEN}, timeout=30).json()
+    return r.get("page_access_token")
+
+def conversations(pid, ptoken, since, until):
+    r = requests.get(f"{PAPI}/pages/{pid}/conversations", params={
+        "page_access_token": ptoken, "since": since, "until": until,
+        "order_by": "updated_at"}, timeout=30).json()
+    return r.get("conversations", [])
+
+def customer_msgs(pid, ptoken, cid, since):
+    r = requests.get(f"{PAPI}/pages/{pid}/conversations/{cid}/messages",
+                     params={"page_access_token": ptoken}, timeout=30).json()
+    out = []
+    for m in r.get("messages", []):
+        if str(m.get("from", {}).get("id")) == str(pid):   # bo tin nhan cua page
+            continue
+        t = m.get("inserted_at", "")
+        try:
+            ts = dt.datetime.fromisoformat(t.replace("Z", "")).replace(tzinfo=dt.timezone.utc).timestamp()
+        except Exception:
+            ts = since
+        if ts >= since:
+            txt = re.sub("<[^>]+>", " ", m.get("original_message") or m.get("message") or "").strip()
+            if txt: out.append(txt)
+    return out
+
+def classify(text):
+    """Tra ve (is_complaint, tom_tat)."""
+    if ANTHROPIC_KEY:
+        try:
+            r = requests.post("https://api.anthropic.com/v1/messages", timeout=60, headers={
+                "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                json={"model": os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5"), "max_tokens": 300,
+                      "messages": [{"role": "user", "content":
+                        "Ban la tro ly CSKH chuoi nha hang. Doc tin nhan khach duoi day. Neu khach PHAN NAN, KHIEU NAI "
+                        "hoac GOP Y ve mon an/dich vu/nhan vien/giao hang thi complaint=true. Hoi gia, dat ban, khen thi false. "
+                        'Chi tra JSON: {"complaint": true/false, "summary": "tom tat 1-2 cau tieng Viet"}\n\n' + text[:4000]}]}).json()
+            raw = r["content"][0]["text"]
+            j = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
+            return bool(j["complaint"]), j.get("summary", "")
+        except Exception as e:
+            print("AI loi, dung tu khoa:", e)
+    hit = re.search(KEYWORDS, text, re.I)
+    return bool(hit), (text[:250] + "…") if len(text) > 250 else text
+
+def esc(s): return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+def send_tg(msg):
+    requests.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage", timeout=30, data={
+        "chat_id": TG_CHAT, "text": msg, "parse_mode": "HTML", "disable_web_page_preview": "true"})
+
+def main():
+    state = load_state()
+    until = int(time.time()); since = until - LOOKBACK_MIN * 60
+    total = 0
+    for p in get_pages():
+        pid, pname = str(p["id"]), p.get("name", "")
+        pt = page_token(pid)
+        if not pt: print("Khong lay duoc page token:", pname); continue
+        for c in conversations(pid, pt, since, until):
+            cid = c["id"]
+            texts = customer_msgs(pid, pt, cid, since)
+            if not texts: continue
+            key = f"{cid}:{hash(' '.join(texts))}"
+            if key in state["sent"]: continue
+            ok, summary = classify("\n".join(texts))
+            if not ok: continue
+            name = (c.get("from") or {}).get("name") or c.get("customers", [{}])[0].get("name", "Khách")
+            when = dt.datetime.fromtimestamp(until, VN).strftime("%d/%m/%Y %H:%M")
+            kind = "💬 Bình luận" if c.get("type") == "COMMENT" else "📩 Tin nhắn"
+            send_tg(f"🚨 <b>KHÁCH PHÀN NÀN/GÓP Ý</b> — {esc(pname)}\n"
+                    f"🕒 {when}\n👤 {esc(name)}  ({kind})\n"
+                    f"📝 {esc(summary)}\n"
+                    f"🔗 <a href=\"https://pancake.vn/{pid}?c_id={cid}\">Mở hội thoại</a>")
+            state["sent"][key] = time.time(); total += 1
+    save_state(state)
+    print(f"Xong. Da bao {total} case.")
+
+if __name__ == "__main__":
+    main()
