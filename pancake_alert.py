@@ -29,7 +29,9 @@ def save_state(s):
 def get_pages():
     r = requests.get(f"{API}/pages", params={"access_token": PANCAKE_TOKEN}, timeout=30).json()
     pages = r.get("categorized", {}).get("activated", []) or r.get("pages", [])
-    return [p for p in pages if not PAGE_IDS or str(p["id"]) in PAGE_IDS]
+    ex = os.environ.get("EXCLUDE_NAME", "pad see th")
+    return [p for p in pages if (not PAGE_IDS or str(p["id"]) in PAGE_IDS)
+            and not (ex and re.search(ex, p.get("name", ""), re.I))]
 
 def page_token(pid):
     r = requests.post(f"{API}/pages/{pid}/generate_page_access_token",
@@ -41,6 +43,11 @@ def conversations(pid, ptoken, since, until):
     r = requests.get(f"{PAPI}/pages/{pid}/conversations", params={
         "page_access_token": ptoken, "since": since, "until": until,
         "order_by": "updated_at"}, timeout=30).json()
+    if os.environ.get("DEBUG") and not r.get("conversations"):
+        print("  DEBUG resp:", str(r)[:300])
+        r2 = requests.get(f"{PAPI}/pages/{pid}/conversations", params={"page_access_token": ptoken}, timeout=30).json()
+        cs = r2.get("conversations", [])
+        print("  DEBUG khong loc:", len(cs), str(cs[0])[:600] if cs else str(r2)[:300])
     return r.get("conversations", [])
 
 def customer_msgs(pid, ptoken, cid, since):
