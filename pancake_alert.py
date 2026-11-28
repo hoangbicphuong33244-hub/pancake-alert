@@ -40,20 +40,27 @@ def page_token(pid):
     return r.get("page_access_token")
 
 def conversations(pid, ptoken, since, until):
-    r = requests.get(f"{PAPI}/pages/{pid}/conversations", params={
-        "page_access_token": ptoken, "since": since, "until": until,
-        "order_by": "updated_at"}, timeout=30).json()
-    if os.environ.get("DEBUG") and not r.get("conversations"):
-        print("  DEBUG resp:", str(r)[:300])
-        r2 = requests.get(f"{PAPI}/pages/{pid}/conversations", params={"page_access_token": ptoken}, timeout=30).json()
-        cs = r2.get("conversations", [])
-        print("  DEBUG khong loc:", len(cs), str(cs[0])[:600] if cs else str(r2)[:300])
-    return r.get("conversations", [])
+    out = []
+    for pn in range(1, 11):
+        r = requests.get(f"{PAPI}/pages/{pid}/conversations", params={
+            "page_access_token": ptoken, "since": since, "until": until,
+            "page_number": pn, "order_by": "updated_at"}, timeout=30).json()
+        cs = r.get("conversations") or []
+        if not cs:
+            if pn == 1 and os.environ.get("DEBUG") and not r.get("success", True): print("  DEBUG resp:", str(r)[:300])
+            break
+        out += cs
+        if len(cs) < 60: break
+    if os.environ.get("DEBUG") and out and not getattr(conversations, "shown", 0):
+        conversations.shown = 1; print("  DEBUG conv:", str(out[0])[:800])
+    return out
 
 def customer_msgs(pid, ptoken, cid, since):
     r = requests.get(f"{PAPI}/pages/{pid}/conversations/{cid}/messages",
                      params={"page_access_token": ptoken}, timeout=30).json()
     out = []
+    if os.environ.get("DEBUG") and not getattr(customer_msgs, "shown", 0):
+        customer_msgs.shown = 1; print("  DEBUG msgs:", str(r)[:800])
     for m in r.get("messages", []):
         if str(m.get("from", {}).get("id")) == str(pid):   # bo tin nhan cua page
             continue
