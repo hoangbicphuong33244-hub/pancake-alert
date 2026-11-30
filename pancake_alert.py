@@ -15,8 +15,19 @@ API  = "https://pages.fm/api/v1"
 PAPI = "https://pages.fm/api/public_api/v1"
 VN   = dt.timezone(dt.timedelta(hours=7))
 
-KEYWORDS = (r"(?<!\w)(khiếu nại|phàn nàn|góp ý|phản ánh|phản hồi|chê|không ngon|chưa ngon|ko ngon|k ngon|hok ngon|không được ngon|dở ẹc|phục vụ chậm|phục vụ kém|phục vụ tệ|lên món chậm|ra món chậm|chậm|không tốt|chưa tốt|không ổn|không chuyên nghiệp|thất vọng|thất vọng|tệ|lâu quá|lâu vậy|lâu thế|lâu ghê|chờ mãi|đợi mãi|chưa lên món|chưa thấy món|chưa ra món|quên món|bị thiếu|thiếu đồ|mặn quá|nhạt quá|quá mặn|quá nhạt|dai|cứng|tanh|khét|cháy|đắt|chặt chém|không đáng|ko đáng|phí tiền|mất tiền|nhầm món|mang nhầm|đưa nhầm|ra nhầm|quên mang|quên lên|không ai|ko ai|không trả lời|chưa trả lời|bỏ mặc|làm ăn|cẩu thả|không thân thiện|cáu|gắt|quát|nói trống không|bồi thường|báo cáo|quản lý|review|đánh giá thấp|dở|dở tệ|quá tệ|kém|chậm quá|lâu quá|chờ lâu|đợi lâu|nguội|còn sống|bị sống|có tóc|sợi tóc|con gián|con ruồi|côn trùng|dị vật|đau bụng|ngộ độc|tiêu chảy|thái độ|hỗn|láo|bực mình|bực|không hài lòng|chán|thiếu món|sai món|lên nhầm|tính sai|tính nhầm|tính tiền sai|hoàn tiền|trả lại tiền|lừa đảo|vô trách nhiệm|mất vệ sinh|bẩn|hôi|ôi thiu|thiu|1 sao|một sao|tồi|kinh khủng|không bao giờ quay lại|không quay lại)(?!\w)")
-SKIP = r"^(get started|bắt đầu)$|bạn đã gửi thông tin|đã chia sẻ thông tin|^#\w+$"
+def _load(fn):
+    """Doc file danh sach: moi dong 1 cum; dong ghi chu bat dau bang '# ' hoac '##'."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), fn)
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for l in f:
+            l = l.strip()
+            if l and l != "#" and not l.startswith(("# ", "##")):
+                out.append(l)
+    return out
+
+KEYWORDS = r"(?<!\w)(" + "|".join(sorted((re.escape(w) for w in _load("keywords.txt")), key=len, reverse=True)) + r")(?!\w)"
+SKIP = r"^(bắt đầu)$|" + "|".join(re.escape(w) for w in _load("bo-qua.txt"))
 
 def load_state():
     try: return json.load(open(STATE_FILE))

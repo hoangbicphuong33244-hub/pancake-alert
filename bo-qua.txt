@@ -1,0 +1,9 @@
+# TIN NHẮN BỎ QUA (không xét là khiếu nại)
+# Mỗi dòng 1 cụm. Tin nhắn nào CHỨA cụm này sẽ bị bỏ qua.
+# Dùng cho tin tự động / hệ thống, ví dụ form đăng ký thành viên.
+
+get started
+bạn đã gửi thông tin
+đã chia sẻ thông tin
+#checkin
+#exchangepoint

@@ -1,0 +1,139 @@
+# DANH SÁCH TỪ KHÓA BÁO KHIẾU NẠI / GÓP Ý
+# - Mỗi dòng 1 từ hoặc cụm từ, viết CÓ DẤU, chữ hoa/thường như nhau.
+# - Chỉ khớp NGUYÊN TỪ: 'tệ' không khớp với 'Steak'.
+# - Dòng bắt đầu bằng # là ghi chú, không có tác dụng.
+# - Thêm từ: viết thêm 1 dòng. Bỏ từ: xóa dòng hoặc thêm # ở đầu.
+
+## Góp ý / phàn nàn chung
+khiếu nại
+phàn nàn
+góp ý
+phản ánh
+phản hồi
+chê
+thất vọng
+không hài lòng
+bực mình
+bực
+chán
+không tốt
+chưa tốt
+không ổn
+tệ
+dở
+dở tệ
+quá tệ
+dở ẹc
+kém
+tồi
+kinh khủng
+
+## Món ăn
+không ngon
+chưa ngon
+ko ngon
+k ngon
+hok ngon
+không được ngon
+nguội
+còn sống
+bị sống
+mặn quá
+nhạt quá
+quá mặn
+quá nhạt
+dai
+cứng
+tanh
+khét
+cháy
+ôi thiu
+thiu
+hôi
+
+## Vệ sinh / an toàn
+có tóc
+sợi tóc
+con gián
+con ruồi
+côn trùng
+dị vật
+đau bụng
+ngộ độc
+tiêu chảy
+mất vệ sinh
+bẩn
+
+## Chờ đợi / phục vụ
+phục vụ chậm
+phục vụ kém
+phục vụ tệ
+lên món chậm
+ra món chậm
+chậm
+chậm quá
+lâu quá
+lâu vậy
+lâu thế
+lâu ghê
+chờ lâu
+đợi lâu
+chờ mãi
+đợi mãi
+chưa lên món
+chưa thấy món
+chưa ra món
+quên món
+quên mang
+quên lên
+không ai
+ko ai
+không trả lời
+chưa trả lời
+bỏ mặc
+thái độ
+hỗn
+láo
+cáu
+gắt
+quát
+nói trống không
+không thân thiện
+không chuyên nghiệp
+cẩu thả
+vô trách nhiệm
+làm ăn
+
+## Sai sót / thanh toán
+thiếu món
+bị thiếu
+thiếu đồ
+sai món
+lên nhầm
+nhầm món
+mang nhầm
+đưa nhầm
+ra nhầm
+tính sai
+tính nhầm
+tính tiền sai
+đắt
+chặt chém
+không đáng
+ko đáng
+phí tiền
+mất tiền
+hoàn tiền
+trả lại tiền
+bồi thường
+lừa đảo
+
+## Khách muốn làm lớn chuyện
+quản lý
+báo cáo
+review
+đánh giá thấp
+1 sao
+một sao
+không bao giờ quay lại
+không quay lại
